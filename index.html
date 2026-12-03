@@ -49,6 +49,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:62px;p
 .list .s{flex:1;overflow-wrap:anywhere}
 .list .h{font-weight:800;white-space:nowrap}
 .del{min-height:48px;background:#fdecec;color:var(--r);font-size:.85rem;padding:0 12px}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;padding:14px 16px;border-radius:16px;background:var(--g2);color:var(--g);font-size:1.1rem}
+.sum b{font-weight:800;white-space:nowrap;text-align:right}
 .empty{color:var(--mut);text-align:center;padding:10px 0}
 .hint{color:var(--mut);font-size:.85rem;margin:8px 0 0}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
@@ -109,6 +111,7 @@ details summary{font-weight:800;color:var(--g);cursor:pointer;min-height:44px;di
   <section class="card" aria-labelledby="h-list">
     <h2 id="h-list">Lo apuntado</h2>
     <ul class="list" id="list"></ul>
+    <div class="sum" id="sum" hidden><span>Total</span><b id="sumH">0 h</b></div>
   </section>
 
   <section class="card">
@@ -171,6 +174,9 @@ const fmtE = n => n.toLocaleString('es-ES', {minimumFractionDigits: n % 1 ? 2 : 
 const hm = h => { const H = Math.floor(h), M = Math.round((h - H) * 60); return (H ? H + ' h' : '') + (H && M ? ' ' : '') + (M ? M + ' min' : ''); };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const dm = iso => { const [y, m, d] = iso.split('-'); return +d + '/' + +m; };
+const byName = (a, b) => a.localeCompare(b, 'es', {sensitivity: 'base'});
+const sortSites = () => st.sites.sort(byName);
+sortSites();
 const sorted = () => st.entries.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.t - b.t);
 
 let hours = 0;
@@ -191,6 +197,8 @@ function renderList() {
     ? e.map(x => `<li><span class="d">${dm(x.date)}</span><span class="s">${esc(x.site)}</span><span class="h">${fmtN(x.h)} h</span><button class="del" data-de="${x.t}" type="button">Borrar</button></li>`).join('')
     : '<li class="empty">Todavía no has apuntado nada</li>';
   const tot = e.reduce((a, x) => a + x.h, 0);
+  $('sum').hidden = !e.length;
+  $('sumH').textContent = `${fmtN(tot)} h  (${hm(tot) || '0 min'})`;
   $('tH').textContent = fmtN(tot);
   $('tE').textContent = fmtE(tot * (+st.rate || 0));
   $('ttl').textContent = st.name ? 'Horas de ' + st.name : 'Mis horas';
@@ -236,7 +244,7 @@ $('grid').addEventListener('click', ev => {
 $('addSiteBtn').addEventListener('click', () => { $('newSite').value = ''; open('mSite'); setTimeout(() => $('newSite').focus(), 50); });
 function saveSite() {
   const v = $('newSite').value.trim(); if (!v) return;
-  if (!st.sites.some(s => s.toLowerCase() === v.toLowerCase())) st.sites.push(v);
+  if (!st.sites.some(s => s.toLowerCase() === v.toLowerCase())) { st.sites.push(v); sortSites(); }
   st.lastSite = st.sites.find(s => s.toLowerCase() === v.toLowerCase());
   save(); renderSites(); close();
 }
